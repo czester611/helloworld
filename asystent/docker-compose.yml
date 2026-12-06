@@ -1,0 +1,27 @@
+services:
+  asystent:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /data/asystent.db
+      NTFY_URL: http://ntfy
+    volumes:
+      - ./data:/data
+    ports:
+      - "8080:8080"     # API dla zegarka; z zewnątrz tylko przez Tailscale
+    depends_on: [ntfy]
+
+  # Własny serwer ntfy: treść maili nie wychodzi na publiczny ntfy.sh
+  ntfy:
+    image: binwiederhier/ntfy
+    command: serve
+    restart: unless-stopped
+    environment:
+      NTFY_BASE_URL: ${NTFY_PUBLIC_URL:-http://raspberrypi:8090}
+      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
+      NTFY_BEHIND_PROXY: "false"
+    volumes:
+      - ./data/ntfy:/var/cache/ntfy
+    ports:
+      - "8090:80"
